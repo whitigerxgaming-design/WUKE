@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-WUKE v1.3.0 - Discord Server Nuker (CLI)
+WUKE v2.0.0 - Discord Server Nuker (CLI)
+made by WHITIGER
 
 AS IS, no warranty. The author is NOT responsible for any nuked server.
 """
@@ -23,7 +24,8 @@ except ImportError:
     print("missing dependency. run: pip install aiohttp")
     sys.exit(1)
 
-VERSION = "1.3.0"
+VERSION = "2.0.0"
+AUTHOR = "WHITIGER"
 API = "https://discord.com/api/v10"
 UA = "WUKE/" + VERSION
 REPO = "https://github.com/whitigerxgaming-design/WUKE"
@@ -47,6 +49,21 @@ BANNER = r"""
 ██║███╗██║██║   ██║██╔═██╗ ██╔══╝
 ╚███╔███╔╝╚██████╔╝██║  ██╗███████╗
  ╚══╝╚══╝  ╚═════╝ ╚═╝  ╚═╝╚══════╝
+"""
+
+ART_MAIN = r"""
+███╗   ███╗  █████╗  ██╗ ███╗   ██╗
+████╗ ████║ ██╔══██╗ ██║ ████╗  ██║
+██╔████╔██║ ███████║ ██║ ██╔██╗ ██║
+██║╚██╔╝██║ ██╔══██║ ██║ ██║╚██╗██║
+██║ ╚═╝ ██║ ██║  ██║ ██║ ██║ ╚████║
+╚═╝     ╚═╝ ╚═╝  ╚═╝ ╚═╝ ╚═╝  ╚═══╝
+███╗   ███╗ ███████╗ ███╗   ██╗ ██╗   ██╗
+████╗ ████║ ██╔════╝ ████╗  ██║ ██║   ██║
+██╔████╔██║ █████╗   ██╔██╗ ██║ ██║   ██║
+██║╚██╔╝██║ ██╔══╝   ██║╚██╗██║ ██║   ██║
+██║ ╚═╝ ██║ ███████╗ ██║ ╚████║ ╚██████╔╝
+╚═╝     ╚═╝ ╚══════╝ ╚═╝  ╚═══╝  ╚═════╝
 """
 
 
@@ -87,23 +104,35 @@ def ram_gb():
 def header():
     clear()
     p(c(BANNER, R))
-    p(c(" WUKE v{} - AS IS, no warranty. Author not responsible for any server.".format(VERSION), W))
+    p(c(" WUKE v{} - made by {}".format(VERSION, AUTHOR), W))
+    p(c(" AS IS, no warranty. The author is NOT responsible for anything you nuke.", M))
     p(c(" " + REPO, M))
-    p(c(" The author is NOT responsible for anything you nuke.", M))
     p()
     p(c(" This box: {} core(s), {} GB RAM, {} {}".format(
-        os.cpu_count(), ram_gb(), platform.system(), platform.machine()), W))
+        os.cpu_count(), ram_gb(), platform.system(), platform.machine()), M))
     p()
+
+
+def bar():
+    p(hr())
+    p(c("  WUKE", R) + c("  ·  Discord Server Nuker", W) + c("  ·  made by " + AUTHOR, M))
+    p(hr())
 
 
 def box(title, *lines):
-    width = 64
+    width = 62
     p(c("  +" + "-" * width + "+", R))
     p(c("  | ", R) + c(title.ljust(width - 1), W) + c("|", R))
     for ln in lines:
         p(c("  | ", R) + c(ln.ljust(width - 1), M) + c("|", R))
     p(c("  +" + "-" * width + "+", R))
     p()
+
+
+def opt(num, title, sub=""):
+    p("  " + c("[{}]".format(num), R) + " " + c(title, W))
+    if sub:
+        p("      " + c(sub, M))
 
 
 def ask(label, default=None):
@@ -142,9 +171,19 @@ def note(msg):
     p("  " + c("[*]", Y) + " " + msg)
 
 
+def pause(msg="Press Enter to continue..."):
+    try:
+        input("\n  " + c(msg, M))
+    except EOFError:
+        pass
+
+
 def confirm(word="NUKE"):
     p()
-    v = input("  " + c("type {} to confirm > ".format(word), R)).strip()
+    try:
+        v = input("  " + c("type {} to confirm > ".format(word), R)).strip()
+    except EOFError:
+        return False
     return v.upper() == word.upper()
 
 
@@ -251,7 +290,6 @@ class DiscordAPI:
 # ----------------------------------------------------------------------------
 
 async def try_token(token):
-    """Returns (api, me) or (None, None). Bot auth first, then raw auth."""
     for prefix in ("Bot ", ""):
         api = DiscordAPI(token, prefix=prefix)
         await api.open()
@@ -321,6 +359,8 @@ DEFAULT_CFG = {
     "name_text": "wuke",
     "reason": "WUKE",
 }
+
+CFG = json.loads(json.dumps(DEFAULT_CFG))
 
 
 class Nuke:
@@ -613,6 +653,34 @@ class Nuke:
 # screens
 # ----------------------------------------------------------------------------
 
+def main_menu(me):
+    header()
+    p(c(ART_MAIN, R))
+    p(hr())
+    p(c("  made by " + AUTHOR, M))
+    p(hr())
+    p()
+    opt(1, "Server List", "pick a server and nuke it")
+    p()
+    opt(2, "Quick Nuke", "nuke every server with current defaults")
+    p()
+    opt(3, "Bot Info", "account, guild count, invite link")
+    p()
+    opt(4, "Default Settings", "what a nuke does by default")
+    p()
+    opt(5, "Disclaimer", "read before blaming anyone")
+    p()
+    opt(6, "Credits", "author and thanks")
+    p()
+    opt(0, "Exit")
+    p()
+    p(hr())
+    p(c("  logged in as " + me.get("username", "?"), M))
+    p()
+    raw = ask("Select an option [0-6]")
+    return int(raw) if raw.isdigit() else -1
+
+
 def toggle_row(i, label, value, extra=""):
     state = c("ON ", G) if value else c("OFF", M)
     p("  {}) [{}] {}{}".format(i, state, label, ("  " + c(extra, M)) if extra else ""))
@@ -621,11 +689,11 @@ def toggle_row(i, label, value, extra=""):
 def config_screen(guild, cfg, members):
     while True:
         header()
-        p(" " + c("TARGET", M) + "  " + c(guild["name"], W) + c("  ({})".format(guild["id"]), M))
-        p(" " + c("members", M) + " " + c(str(members), Y))
-        p()
+        bar()
+        p(" " + c("TARGET", M) + "  " + c(guild["name"], W))
+        p(" " + c("id", M) + " " + c(guild["id"], M) + c("   members ", M) + c(str(members), Y))
         p(hr())
-        p(" " + c("WHAT DO YOU WANT TO DO?", W))
+        p(" " + c("WHAT SHOULD THE NUKE DO?", W))
         p(hr())
         toggle_row(1, "delete all channels", cfg["wipe_channels"])
         toggle_row(2, "create channels", cfg["create_channels"], "count: " + str(cfg["channel_count"]))
@@ -636,17 +704,19 @@ def config_screen(guild, cfg, members):
         toggle_row(7, "delete all emojis", cfg["wipe_emojis"])
         toggle_row(8, "DM every member", cfg["dm_members"])
         toggle_row(9, "change server icon", cfg["change_icon"], cfg["icon_src"] or "no source")
-        toggle_row(10, "change server name", cfg["change_name"], cfg["name_text"] or "-")
+        p("  10) [" + (c("ON ", G) if cfg["change_name"] else c("OFF", M)) + "] change server name  " +
+          c(cfg["name_text"] or "-", M))
         p()
+        p(hr())
         p("  " + c("e", R) + ") edit values      " + c("r", R) + ") reset      " +
-          c("b", R) + ") back      " + c("s", R) + ") " + c("START", G))
-        p()
-        ch = ask("choice").lower()
+          c("s", R) + ") " + c("START NUKE", G) + "      " + c("0", R) + ") back")
+        p(hr())
+        ch = ask("Select an option [0-10]").lower()
 
+        if ch == "0":
+            return False
         if ch == "s":
             return True
-        if ch == "b":
-            return False
         if ch == "r":
             cfg.clear()
             cfg.update(json.loads(json.dumps(DEFAULT_CFG)))
@@ -680,6 +750,7 @@ def config_screen(guild, cfg, members):
 
 def edit_screen(cfg):
     header()
+    bar()
     p(" " + c("EDIT VALUES", W) + c("  (empty = keep)", M))
     p(hr())
     cfg["channel_count"] = ask_int("channels to create", cfg["channel_count"], 0, 500)
@@ -694,27 +765,229 @@ def edit_screen(cfg):
     cfg["reason"] = ask("audit log reason", cfg["reason"]) or "WUKE"
 
 
-def select_screen(guilds, counts):
+def server_list(guilds, counts):
     header()
-    p(" " + c("BOT IS IN {} SERVER(S)".format(len(guilds)), W))
+    bar()
+    p(" " + c("{} SERVER(S)".format(len(guilds)), W))
     p(hr())
     for i, g in enumerate(guilds, 1):
-        p("  {}) {:<38} {}  {}".format(
-            c(str(i), R), g["name"][:38], c(g["id"], M),
-            c(str(counts.get(g["id"], "?")) + " members", Y)))
+        p("  " + c("[{}]".format(i), R) + " " + g["name"][:38])
+        p("      " + c(g["id"], M) + "  " + c(str(counts.get(g["id"], "?")) + " members", Y))
     p(hr())
-    p("  " + c("a", R) + ") all      " + c("q", R) + ") quit")
+    opt(0, "Back")
+    p(hr())
+    raw = ask("Select a server [0-{}]".format(len(guilds)))
+    if not raw.isdigit():
+        return None
+    n = int(raw)
+    if n == 0:
+        return None
+    if 1 <= n <= len(guilds):
+        return guilds[n - 1]
+    return None
+
+
+def disclaimer_screen():
+    header()
+    bar()
+    p(c("  DISCLAIMER", R))
     p()
-    raw = ask("number(s), comma separated")
-    if raw.lower() == "q":
-        return []
-    if raw.lower() == "a":
-        return guilds
-    picked = []
-    for part in raw.replace(" ", "").split(","):
-        if part.isdigit() and 1 <= int(part) <= len(guilds):
-            picked.append(guilds[int(part) - 1])
-    return picked
+    p(c("  USE IT AT YOUR OWN RISK.", W))
+    p()
+    p("  WUKE deletes channels, roles and emojis, bans members and")
+    p("  DMs them. There is no undo. Nothing is backed up for you.")
+    p()
+    p("  The author " + c(AUTHOR, R) + " is NOT responsible for any server")
+    p("  you break, any data you lose, or any member you ban.")
+    p()
+    p("  The software is provided " + c("AS IS", R) + ", without warranty of any")
+    p("  kind, express or implied.")
+    p()
+    p("  Test on a throwaway server first. Always.")
+    p()
+    p(hr())
+    opt(0, "Back")
+
+
+def credits_screen():
+    header()
+    bar()
+    p(c("  CREDITS", R))
+    p()
+    p("  author      " + c(AUTHOR, W))
+    p("  repo        " + c(REPO, M))
+    p("  version     " + c("v" + VERSION, M))
+    p("  stack       python, aiohttp, discord rest api v10")
+    p()
+    p("  built for the WG community.")
+    p()
+    p(hr())
+    opt(0, "Back")
+
+
+def goodbye():
+    clear()
+    p(c(BANNER, R))
+    p()
+    box(
+        "Thanks for using WUKE",
+        "",
+        "Credits: " + AUTHOR,
+        "",
+        REPO,
+    )
+    p(c("  Script finished successfully", G))
+    p()
+
+
+# ----------------------------------------------------------------------------
+# flows
+# ----------------------------------------------------------------------------
+
+async def run_one(api, guild, cfg, counts, skip_confirm):
+    while True:
+        use = json.loads(json.dumps(cfg))
+        if not await config_screen(guild, use, counts.get(guild["id"], 0)):
+            return
+        p()
+        if not skip_confirm and not confirm():
+            note("cancelled")
+            pause()
+            continue
+        await Nuke(api, guild, use).run()
+        pause()
+        return
+
+
+async def flow_server_list(api, args):
+    while True:
+        guilds = await api.guilds()
+        if not guilds:
+            err("bot is in no servers")
+            pause()
+            return
+
+        counts = {}
+        sem = asyncio.Semaphore(6)
+
+        async def grab(g):
+            async with sem:
+                counts[g["id"]] = await api.guild_counts(g["id"])
+
+        await asyncio.gather(*[grab(g) for g in guilds])
+
+        guild = server_list(guilds, counts)
+        if guild is None:
+            return
+        await run_one(api, guild, CFG, counts, args.yes)
+
+
+async def flow_quick_nuke(api, args):
+    guilds = await api.guilds()
+    header()
+    bar()
+    if not guilds:
+        err("bot is in no servers")
+        pause()
+        return
+    p(" " + c("QUICK NUKE", W) + c("  ->  ALL {} SERVER(S)".format(len(guilds)), R))
+    p(hr())
+    for g in guilds:
+        p("  - " + g["name"] + c("  (" + g["id"] + ")", M))
+    p(hr())
+    p(" " + c("this will nuke every server above with the default settings", M))
+    p()
+    if not args.yes and not confirm():
+        note("cancelled")
+        pause()
+        return
+
+    for g in guilds:
+        await Nuke(api, g, json.loads(json.dumps(CFG))).run()
+        p()
+    pause()
+
+
+async def flow_bot_info(api, me):
+    header()
+    bar()
+    st, app = await api.req("GET", "/oauth2/applications/@me")
+    guilds = await api.guilds()
+    p(c("  ACCOUNT", R))
+    p()
+    p("  username    " + c(me.get("username", "?"), W))
+    p("  id          " + c(me.get("id", "?"), M))
+    p("  bot         " + c(str(bool(me.get("bot"))), M))
+    p("  servers     " + c(str(len(guilds)), M))
+    if st == 200 and isinstance(app, dict):
+        p("  app id      " + c(app.get("id", "?"), M))
+        p()
+        p(c("  INVITE LINK", R))
+        p()
+        p("  https://discord.com/api/oauth2/authorize?client_id={}"
+          "&permissions=8&scope=bot%20applications.commands".format(app.get("id")))
+        p()
+        p(c("  permissions=8 is Administrator. required for a full nuke.", M))
+    p()
+    p(hr())
+    opt(0, "Back")
+    ask("0 to go back")
+
+
+def flow_settings():
+    global CFG
+    while True:
+        header()
+        bar()
+        p(" " + c("DEFAULT SETTINGS", W) + c("  - used by Quick Nuke and every new server", M))
+        p(hr())
+        toggle_row(1, "delete all channels", CFG["wipe_channels"])
+        toggle_row(2, "create channels", CFG["create_channels"], "count: " + str(CFG["channel_count"]))
+        toggle_row(3, "spam @everyone", CFG["ping_count"] > 0, "per channel: " + str(CFG["ping_count"]))
+        toggle_row(4, "ban all members", CFG["ban_members"], "delete msgs: " + str(CFG["ban_days"]) + "d")
+        toggle_row(5, "delete all roles", CFG["delete_roles"])
+        toggle_row(6, "create roles", CFG["create_roles"], "count: " + str(CFG["role_count"]))
+        toggle_row(7, "delete all emojis", CFG["wipe_emojis"])
+        toggle_row(8, "DM every member", CFG["dm_members"])
+        toggle_row(9, "change server icon", CFG["change_icon"], CFG["icon_src"] or "no source")
+        p("  10) [" + (c("ON ", G) if CFG["change_name"] else c("OFF", M)) + "] change server name  " +
+          c(CFG["name_text"] or "-", M))
+        p()
+        p(hr())
+        p("  " + c("e", R) + ") edit values      " + c("r", R) + ") reset      " + c("0", R) + ") back")
+        p(hr())
+        ch = ask("Select an option [0-10]").lower()
+
+        if ch == "0":
+            return
+        if ch == "r":
+            CFG = json.loads(json.dumps(DEFAULT_CFG))
+            continue
+        if ch == "e":
+            edit_screen(CFG)
+            continue
+        if ch.isdigit():
+            k = int(ch)
+            if k == 1:
+                CFG["wipe_channels"] = not CFG["wipe_channels"]
+            elif k == 2:
+                CFG["create_channels"] = not CFG["create_channels"]
+            elif k == 3:
+                CFG["ping_count"] = 0 if CFG["ping_count"] > 0 else 15
+            elif k == 4:
+                CFG["ban_members"] = not CFG["ban_members"]
+            elif k == 5:
+                CFG["delete_roles"] = not CFG["delete_roles"]
+            elif k == 6:
+                CFG["create_roles"] = not CFG["create_roles"]
+            elif k == 7:
+                CFG["wipe_emojis"] = not CFG["wipe_emojis"]
+            elif k == 8:
+                CFG["dm_members"] = not CFG["dm_members"]
+            elif k == 9:
+                CFG["change_icon"] = not CFG["change_icon"]
+            elif k == 10:
+                CFG["change_name"] = not CFG["change_name"]
 
 
 # ----------------------------------------------------------------------------
@@ -728,40 +1001,28 @@ async def app(args):
     if not api:
         return
 
-    p()
-    input("  " + c("enter to open the server list", M))
+    pause("Press Enter to open the main menu...")
 
     try:
         while True:
-            guilds = await api.guilds()
-            if not guilds:
-                err("bot is in no servers")
+            ch = main_menu(me)
+            if ch == 0:
+                goodbye()
                 return
-
-            counts = {}
-            sem = asyncio.Semaphore(6)
-
-            async def grab(g):
-                async with sem:
-                    counts[g["id"]] = await api.guild_counts(g["id"])
-
-            await asyncio.gather(*[grab(g) for g in guilds])
-
-            picked = select_screen(guilds, counts)
-            if not picked:
-                return
-
-            for guild in picked:
-                cfg = json.loads(json.dumps(DEFAULT_CFG))
-                if not await config_screen(guild, cfg, counts.get(guild["id"], 0)):
-                    break
-                p()
-                if not args.yes and not confirm():
-                    note("skipped")
-                    continue
-                await Nuke(api, guild, cfg).run()
-                p()
-                input("  " + c("enter to continue", M))
+            if ch == 1:
+                await flow_server_list(api, args)
+            elif ch == 2:
+                await flow_quick_nuke(api, args)
+            elif ch == 3:
+                await flow_bot_info(api, me)
+            elif ch == 4:
+                flow_settings()
+            elif ch == 5:
+                disclaimer_screen()
+                ask("0 to go back")
+            elif ch == 6:
+                credits_screen()
+                ask("0 to go back")
     except KeyboardInterrupt:
         p("\n" + c("  aborted", R))
     finally:

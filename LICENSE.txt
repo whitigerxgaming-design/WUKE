@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 whitiger
+Copyright (c) 2026 WHITIGER
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,27 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------------------
+ADDITIONAL DISCLAIMER - DISCORD SERVER DESTRUCTION
+
+WUKE modifies Discord servers using a bot token supplied by the user.
+Deleting channels, deleting roles, deleting emojis, banning members and
+sending DMs are irreversible operations. Discord provides no undo.
+
+The author, WHITIGER, is NOT responsible for:
+
+  - any server damaged, emptied, renamed, re-iconed or destroyed by this tool
+  - any members banned, kicked or DM'd by this tool
+  - any data, messages, emojis, roles, permissions or settings lost
+  - any downtime, member loss or reputational damage caused by its use
+  - any rate limits, API changes or Discord outages affecting a run
+  - any token leaked, reset or invalidated during use
+  - any third-party script, fork or modification of this software
+
+By running WUKE you accept that you use it entirely at your own risk, on
+servers you are authorised to modify, and that you are solely responsible
+for the outcome. Test on a throwaway server first.
+
+WHITIGER
+https://github.com/whitigerxgaming-design/WUKE

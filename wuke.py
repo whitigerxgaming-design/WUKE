@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-WUKE v2.0.0 - Discord Server Nuker (CLI)
+WUKE v2.1.0 - Discord Server Nuker (CLI)
 made by WHITIGER
 
 AS IS, no warranty. The author is NOT responsible for any nuked server.
@@ -24,7 +24,7 @@ except ImportError:
     print("missing dependency. run: pip install aiohttp")
     sys.exit(1)
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 AUTHOR = "WHITIGER"
 API = "https://discord.com/api/v10"
 UA = "WUKE/" + VERSION
@@ -362,6 +362,54 @@ DEFAULT_CFG = {
 
 CFG = json.loads(json.dumps(DEFAULT_CFG))
 
+LIGHT = {
+    "wipe_channels": True,
+    "create_channels": True,
+    "channel_count": 10,
+    "ping_count": 5,
+    "delete_roles": False,
+    "create_roles": False,
+    "wipe_emojis": False,
+    "ban_members": False,
+    "dm_members": False,
+    "change_icon": False,
+    "change_name": False,
+}
+
+NORMAL = {
+    "wipe_channels": True,
+    "create_channels": True,
+    "channel_count": 40,
+    "ping_count": 15,
+    "delete_roles": True,
+    "create_roles": False,
+    "wipe_emojis": False,
+    "ban_members": False,
+    "dm_members": False,
+    "change_icon": False,
+    "change_name": False,
+}
+
+MAXIMUM = {
+    "wipe_channels": True,
+    "create_channels": True,
+    "channel_count": 50,
+    "ping_count": 25,
+    "delete_roles": True,
+    "create_roles": False,
+    "wipe_emojis": True,
+    "ban_members": True,
+    "dm_members": True,
+    "change_icon": True,
+    "change_name": True,
+}
+
+
+def preset(kind):
+    cfg = json.loads(json.dumps(DEFAULT_CFG))
+    cfg.update(json.loads(json.dumps(kind)))
+    return cfg
+
 
 class Nuke:
     def __init__(self, api, guild, cfg):
@@ -426,7 +474,7 @@ class Nuke:
         if not chans:
             st, data = await self.api.req("GET", "/guilds/{}/channels".format(self.gid))
             if st == 200 and isinstance(data, list):
-                chans = [ch["id"] for ch in data]
+                chans = [ch["id"] for ch in data if ch.get("type") == 0]
         per = self.cfg["ping_count"]
         if not chans or per <= 0:
             return
@@ -591,8 +639,7 @@ class Nuke:
             with open(path, "rb") as f:
                 raw = f.read()
             ext = os.path.splitext(path)[1].lower()
-            mime = {".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-                    ".gif": "image/gif", ".webp": "image/webp"}.get(ext, "image/png")
+            mime = {".jpg": "image/jpeg", ".jpeg": "image/jpeg"}.get(ext, "image/png")
         if len(raw) > 9 * 1024 * 1024:
             err("icon too big (max 9 MB)")
             return None
@@ -606,8 +653,8 @@ class Nuke:
             icon = self._icon_payload()
             if icon:
                 body["icon"] = icon
-            else:
-                err("icon could not be loaded")
+            elif self.cfg["icon_src"]:
+                err("icon could not be loaded, skipping")
         if not body:
             return
         st, _ = await self.api.req(
@@ -660,92 +707,26 @@ def main_menu(me):
     p(c("  made by " + AUTHOR, M))
     p(hr())
     p()
-    opt(1, "Server List", "pick a server and nuke it")
+    opt(1, "Nuke a Server", "pick one server and flatten it")
     p()
-    opt(2, "Quick Nuke", "nuke every server with current defaults")
+    opt(2, "Nuke Everything", "all servers, default settings")
     p()
-    opt(3, "Bot Info", "account, guild count, invite link")
+    opt(3, "Settings", "change the default settings")
     p()
-    opt(4, "Default Settings", "what a nuke does by default")
-    p()
-    opt(5, "Disclaimer", "read before blaming anyone")
-    p()
-    opt(6, "Credits", "author and thanks")
+    opt(4, "About", "bot info, disclaimer, credits")
     p()
     opt(0, "Exit")
     p()
     p(hr())
     p(c("  logged in as " + me.get("username", "?"), M))
     p()
-    raw = ask("Select an option [0-6]")
+    raw = ask("Select an option [0-4]")
     return int(raw) if raw.isdigit() else -1
 
 
 def toggle_row(i, label, value, extra=""):
     state = c("ON ", G) if value else c("OFF", M)
     p("  {}) [{}] {}{}".format(i, state, label, ("  " + c(extra, M)) if extra else ""))
-
-
-def config_screen(guild, cfg, members):
-    while True:
-        header()
-        bar()
-        p(" " + c("TARGET", M) + "  " + c(guild["name"], W))
-        p(" " + c("id", M) + " " + c(guild["id"], M) + c("   members ", M) + c(str(members), Y))
-        p(hr())
-        p(" " + c("WHAT SHOULD THE NUKE DO?", W))
-        p(hr())
-        toggle_row(1, "delete all channels", cfg["wipe_channels"])
-        toggle_row(2, "create channels", cfg["create_channels"], "count: " + str(cfg["channel_count"]))
-        toggle_row(3, "spam @everyone", cfg["ping_count"] > 0, "per channel: " + str(cfg["ping_count"]))
-        toggle_row(4, "ban all members", cfg["ban_members"], "delete msgs: " + str(cfg["ban_days"]) + "d")
-        toggle_row(5, "delete all roles", cfg["delete_roles"])
-        toggle_row(6, "create roles", cfg["create_roles"], "count: " + str(cfg["role_count"]))
-        toggle_row(7, "delete all emojis", cfg["wipe_emojis"])
-        toggle_row(8, "DM every member", cfg["dm_members"])
-        toggle_row(9, "change server icon", cfg["change_icon"], cfg["icon_src"] or "no source")
-        p("  10) [" + (c("ON ", G) if cfg["change_name"] else c("OFF", M)) + "] change server name  " +
-          c(cfg["name_text"] or "-", M))
-        p()
-        p(hr())
-        p("  " + c("e", R) + ") edit values      " + c("r", R) + ") reset      " +
-          c("s", R) + ") " + c("START NUKE", G) + "      " + c("0", R) + ") back")
-        p(hr())
-        ch = ask("Select an option [0-10]").lower()
-
-        if ch == "0":
-            return False
-        if ch == "s":
-            return True
-        if ch == "r":
-            cfg.clear()
-            cfg.update(json.loads(json.dumps(DEFAULT_CFG)))
-            continue
-        if ch == "e":
-            edit_screen(cfg)
-            continue
-        if ch.isdigit():
-            k = int(ch)
-            if k == 1:
-                cfg["wipe_channels"] = not cfg["wipe_channels"]
-            elif k == 2:
-                cfg["create_channels"] = not cfg["create_channels"]
-            elif k == 3:
-                cfg["ping_count"] = 0 if cfg["ping_count"] > 0 else 15
-            elif k == 4:
-                cfg["ban_members"] = not cfg["ban_members"]
-            elif k == 5:
-                cfg["delete_roles"] = not cfg["delete_roles"]
-            elif k == 6:
-                cfg["create_roles"] = not cfg["create_roles"]
-            elif k == 7:
-                cfg["wipe_emojis"] = not cfg["wipe_emojis"]
-            elif k == 8:
-                cfg["dm_members"] = not cfg["dm_members"]
-            elif k == 9:
-                cfg["change_icon"] = not cfg["change_icon"]
-            elif k == 10:
-                cfg["change_name"] = not cfg["change_name"]
 
 
 def edit_screen(cfg):
@@ -765,6 +746,136 @@ def edit_screen(cfg):
     cfg["reason"] = ask("audit log reason", cfg["reason"]) or "WUKE"
 
 
+def toggles(cfg, title):
+    p(hr())
+    p(" " + c(title, W))
+    p(hr())
+    toggle_row(1, "delete all channels", cfg["wipe_channels"])
+    toggle_row(2, "create channels", cfg["create_channels"], "count: " + str(cfg["channel_count"]))
+    toggle_row(3, "spam @everyone", cfg["ping_count"] > 0, "per channel: " + str(cfg["ping_count"]))
+    toggle_row(4, "ban all members", cfg["ban_members"], "delete msgs: " + str(cfg["ban_days"]) + "d")
+    toggle_row(5, "delete all roles", cfg["delete_roles"])
+    toggle_row(6, "create roles", cfg["create_roles"], "count: " + str(cfg["role_count"]))
+    toggle_row(7, "delete all emojis", cfg["wipe_emojis"])
+    toggle_row(8, "DM every member", cfg["dm_members"])
+    toggle_row(9, "change server icon", cfg["change_icon"], cfg["icon_src"] or "no source")
+    p("  10) [" + (c("ON ", G) if cfg["change_name"] else c("OFF", M)) + "] change server name  " +
+      c(cfg["name_text"] or "-", M))
+    p()
+
+
+def flip(cfg, k):
+    if k == 1:
+        cfg["wipe_channels"] = not cfg["wipe_channels"]
+    elif k == 2:
+        cfg["create_channels"] = not cfg["create_channels"]
+    elif k == 3:
+        cfg["ping_count"] = 0 if cfg["ping_count"] > 0 else 15
+    elif k == 4:
+        cfg["ban_members"] = not cfg["ban_members"]
+    elif k == 5:
+        cfg["delete_roles"] = not cfg["delete_roles"]
+    elif k == 6:
+        cfg["create_roles"] = not cfg["create_roles"]
+    elif k == 7:
+        cfg["wipe_emojis"] = not cfg["wipe_emojis"]
+    elif k == 8:
+        cfg["dm_members"] = not cfg["dm_members"]
+    elif k == 9:
+        cfg["change_icon"] = not cfg["change_icon"]
+    elif k == 10:
+        cfg["change_name"] = not cfg["change_name"]
+
+
+def pick_preset(guild, base, counts):
+    while True:
+        header()
+        bar()
+        p(" " + c("SERVER", M) + "  " + c(guild["name"], W) +
+          c("   " + str(counts.get(guild["id"], "?")) + " members", Y))
+        p()
+        p(" " + c("HOW HARD?", W) + c("  -  press 0 to go back", M))
+        p(hr())
+        opt(1, "LIGHT", "delete channels, make 10 new, 5 pings")
+        p()
+        opt(2, "NORMAL", "channels + roles, 40 new, 15 pings")
+        p()
+        opt(3, "MAX", "channels, roles, emojis, ban all, DM all, rename")
+        p()
+        opt(4, "CUSTOM", "pick every step yourself")
+        p()
+        opt(0, "Back")
+        p(hr())
+        ch = ask("Select an option [0-4]")
+
+        if ch == "0":
+            return None
+        if ch == "1":
+            return preset(LIGHT)
+        if ch == "2":
+            return preset(NORMAL)
+        if ch == "3":
+            cfg = preset(MAXIMUM)
+            if not cfg["icon_src"]:
+                cfg["change_icon"] = False
+            return cfg
+        if ch == "4":
+            cfg = json.loads(json.dumps(base))
+            while True:
+                header()
+                bar()
+                p(" " + c("CUSTOM", R) + c("  -  " + guild["name"], W))
+                toggles(cfg, "WHAT SHOULD IT DO?")
+                p("  " + c("e", R) + ") edit values      " + c("r", R) + ") reset      " +
+                  c("s", R) + ") use this      " + c("0", R) + ") back")
+                p()
+                k = ask("Select an option [0-10]").lower()
+                if k == "0":
+                    break
+                if k == "s":
+                    return cfg
+                if k == "r":
+                    cfg = json.loads(json.dumps(base))
+                    continue
+                if k == "e":
+                    edit_screen(cfg)
+                    continue
+                if k.isdigit() and 1 <= int(k) <= 10:
+                    flip(cfg, int(k))
+
+
+def summary(cfg, guild, counts):
+    header()
+    bar()
+    p(" " + c("READY TO NUKE", R) + "  " + c(guild["name"], W))
+    p(" " + c(str(counts.get(guild["id"], "?")) + " members", Y))
+    p(hr())
+    p("  THIS WILL:")
+    p()
+    if cfg["wipe_channels"]:
+        p("   " + c("-", R) + " delete every channel")
+    if cfg["create_channels"]:
+        p("   " + c("-", R) + " create {} channel(s)".format(cfg["channel_count"]))
+    if cfg["ping_count"] > 0:
+        p("   " + c("-", R) + " send {} ping(s) in each".format(cfg["ping_count"]))
+    if cfg["delete_roles"]:
+        p("   " + c("-", R) + " delete every role")
+    if cfg["create_roles"]:
+        p("   " + c("-", R) + " create {} role(s)".format(cfg["role_count"]))
+    if cfg["wipe_emojis"]:
+        p("   " + c("-", R) + " delete every emoji")
+    if cfg["ban_members"]:
+        p("   " + c("-", R) + " ban every member")
+    if cfg["dm_members"]:
+        p("   " + c("-", R) + " DM every member")
+    if cfg["change_name"]:
+        p("   " + c("-", R) + " rename to \"{}\"".format(cfg["name_text"]))
+    if cfg["change_icon"]:
+        p("   " + c("-", R) + " replace the icon")
+    p()
+    p(hr())
+
+
 def server_list(guilds, counts):
     header()
     bar()
@@ -780,11 +891,9 @@ def server_list(guilds, counts):
     if not raw.isdigit():
         return None
     n = int(raw)
-    if n == 0:
+    if n == 0 or n > len(guilds):
         return None
-    if 1 <= n <= len(guilds):
-        return guilds[n - 1]
-    return None
+    return guilds[n - 1]
 
 
 def disclaimer_screen():
@@ -801,9 +910,7 @@ def disclaimer_screen():
     p("  you break, any data you lose, or any member you ban.")
     p()
     p("  The software is provided " + c("AS IS", R) + ", without warranty of any")
-    p("  kind, express or implied.")
-    p()
-    p("  Test on a throwaway server first. Always.")
+    p("  kind, express or implied. Test on a throwaway server first.")
     p()
     p(hr())
     opt(0, "Back")
@@ -844,17 +951,16 @@ def goodbye():
 # flows
 # ----------------------------------------------------------------------------
 
-async def run_one(api, guild, cfg, counts, skip_confirm):
+async def run_one(api, guild, base, counts, skip_confirm):
     while True:
-        use = json.loads(json.dumps(cfg))
-        if not await config_screen(guild, use, counts.get(guild["id"], 0)):
+        cfg = pick_preset(guild, base, counts)
+        if cfg is None:
             return
-        p()
+        summary(cfg, guild, counts)
         if not skip_confirm and not confirm():
-            note("cancelled")
-            pause()
+            note("cancelled, pick again")
             continue
-        await Nuke(api, guild, use).run()
+        await Nuke(api, guild, cfg).run()
         pause()
         return
 
@@ -890,12 +996,12 @@ async def flow_quick_nuke(api, args):
         err("bot is in no servers")
         pause()
         return
-    p(" " + c("QUICK NUKE", W) + c("  ->  ALL {} SERVER(S)".format(len(guilds)), R))
+    p(" " + c("NUKE EVERYTHING", W) + c("  ->  {} SERVER(S)".format(len(guilds)), R))
     p(hr())
     for g in guilds:
-        p("  - " + g["name"] + c("  (" + g["id"] + ")", M))
+        p("  " + c("-", R) + " " + g["name"] + c("  (" + g["id"] + ")", M))
     p(hr())
-    p(" " + c("this will nuke every server above with the default settings", M))
+    p(" " + c("default settings, no per-server questions", M))
     p()
     if not args.yes and not confirm():
         note("cancelled")
@@ -908,30 +1014,38 @@ async def flow_quick_nuke(api, args):
     pause()
 
 
-async def flow_bot_info(api, me):
-    header()
-    bar()
-    st, app = await api.req("GET", "/oauth2/applications/@me")
-    guilds = await api.guilds()
-    p(c("  ACCOUNT", R))
-    p()
-    p("  username    " + c(me.get("username", "?"), W))
-    p("  id          " + c(me.get("id", "?"), M))
-    p("  bot         " + c(str(bool(me.get("bot"))), M))
-    p("  servers     " + c(str(len(guilds)), M))
-    if st == 200 and isinstance(app, dict):
-        p("  app id      " + c(app.get("id", "?"), M))
+async def flow_about(api, me):
+    while True:
+        header()
+        bar()
+        p(c("  BOT", R))
         p()
-        p(c("  INVITE LINK", R))
+        p("  username    " + c(me.get("username", "?"), W))
+        p("  id          " + c(me.get("id", "?"), M))
+        p("  bot         " + c(str(bool(me.get("bot"))), M))
+        st, app = await api.req("GET", "/oauth2/applications/@me")
+        if st == 200 and isinstance(app, dict):
+            p()
+            p(c("  INVITE LINK", R))
+            p()
+            p("  https://discord.com/api/oauth2/authorize?client_id={}"
+              "&permissions=8&scope=bot%20applications.commands".format(app.get("id")))
+            p(c("  permissions=8 is Administrator", M))
         p()
-        p("  https://discord.com/api/oauth2/authorize?client_id={}"
-          "&permissions=8&scope=bot%20applications.commands".format(app.get("id")))
-        p()
-        p(c("  permissions=8 is Administrator. required for a full nuke.", M))
-    p()
-    p(hr())
-    opt(0, "Back")
-    ask("0 to go back")
+        p(hr())
+        opt(1, "Disclaimer")
+        opt(2, "Credits")
+        opt(0, "Back")
+        p(hr())
+        ch = ask("Select an option [0-2]")
+        if ch == "0":
+            return
+        if ch == "1":
+            disclaimer_screen()
+            ask("0 to go back")
+        elif ch == "2":
+            credits_screen()
+            ask("0 to go back")
 
 
 def flow_settings():
@@ -939,25 +1053,11 @@ def flow_settings():
     while True:
         header()
         bar()
-        p(" " + c("DEFAULT SETTINGS", W) + c("  - used by Quick Nuke and every new server", M))
-        p(hr())
-        toggle_row(1, "delete all channels", CFG["wipe_channels"])
-        toggle_row(2, "create channels", CFG["create_channels"], "count: " + str(CFG["channel_count"]))
-        toggle_row(3, "spam @everyone", CFG["ping_count"] > 0, "per channel: " + str(CFG["ping_count"]))
-        toggle_row(4, "ban all members", CFG["ban_members"], "delete msgs: " + str(CFG["ban_days"]) + "d")
-        toggle_row(5, "delete all roles", CFG["delete_roles"])
-        toggle_row(6, "create roles", CFG["create_roles"], "count: " + str(CFG["role_count"]))
-        toggle_row(7, "delete all emojis", CFG["wipe_emojis"])
-        toggle_row(8, "DM every member", CFG["dm_members"])
-        toggle_row(9, "change server icon", CFG["change_icon"], CFG["icon_src"] or "no source")
-        p("  10) [" + (c("ON ", G) if CFG["change_name"] else c("OFF", M)) + "] change server name  " +
-          c(CFG["name_text"] or "-", M))
-        p()
-        p(hr())
+        p(" " + c("DEFAULT SETTINGS", W) + c("  - used by Nuke Everything", M))
+        toggles(CFG, "WHAT SHOULD A NUKE DO BY DEFAULT?")
         p("  " + c("e", R) + ") edit values      " + c("r", R) + ") reset      " + c("0", R) + ") back")
         p(hr())
         ch = ask("Select an option [0-10]").lower()
-
         if ch == "0":
             return
         if ch == "r":
@@ -966,28 +1066,8 @@ def flow_settings():
         if ch == "e":
             edit_screen(CFG)
             continue
-        if ch.isdigit():
-            k = int(ch)
-            if k == 1:
-                CFG["wipe_channels"] = not CFG["wipe_channels"]
-            elif k == 2:
-                CFG["create_channels"] = not CFG["create_channels"]
-            elif k == 3:
-                CFG["ping_count"] = 0 if CFG["ping_count"] > 0 else 15
-            elif k == 4:
-                CFG["ban_members"] = not CFG["ban_members"]
-            elif k == 5:
-                CFG["delete_roles"] = not CFG["delete_roles"]
-            elif k == 6:
-                CFG["create_roles"] = not CFG["create_roles"]
-            elif k == 7:
-                CFG["wipe_emojis"] = not CFG["wipe_emojis"]
-            elif k == 8:
-                CFG["dm_members"] = not CFG["dm_members"]
-            elif k == 9:
-                CFG["change_icon"] = not CFG["change_icon"]
-            elif k == 10:
-                CFG["change_name"] = not CFG["change_name"]
+        if ch.isdigit() and 1 <= int(ch) <= 10:
+            flip(CFG, int(ch))
 
 
 # ----------------------------------------------------------------------------
@@ -1009,20 +1089,20 @@ async def app(args):
             if ch == 0:
                 goodbye()
                 return
-            if ch == 1:
-                await flow_server_list(api, args)
-            elif ch == 2:
-                await flow_quick_nuke(api, args)
-            elif ch == 3:
-                await flow_bot_info(api, me)
-            elif ch == 4:
-                flow_settings()
-            elif ch == 5:
-                disclaimer_screen()
-                ask("0 to go back")
-            elif ch == 6:
-                credits_screen()
-                ask("0 to go back")
+            try:
+                if ch == 1:
+                    await flow_server_list(api, args)
+                elif ch == 2:
+                    await flow_quick_nuke(api, args)
+                elif ch == 3:
+                    flow_settings()
+                elif ch == 4:
+                    await flow_about(api, me)
+            except KeyboardInterrupt:
+                raise
+            except Exception as e:
+                err("something broke: {}".format(e))
+                pause()
     except KeyboardInterrupt:
         p("\n" + c("  aborted", R))
     finally:

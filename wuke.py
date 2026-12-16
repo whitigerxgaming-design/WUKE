@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-WUKE v1.1.0 - Discord Server Nuker (CLI)
+WUKE v1.2.0 - Discord Server Nuker (CLI)
 
 AS IS, no warranty. The author is NOT responsible for any nuked server.
 """
@@ -23,7 +23,7 @@ except ImportError:
     print("missing dependency. run: pip install aiohttp")
     sys.exit(1)
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 API = "https://discord.com/api/v10"
 UA = "WUKE/" + VERSION
 REPO = "https://github.com/whitigerxgaming-design/WUKE"
@@ -160,6 +160,12 @@ def sanitize_token(raw):
     return t.strip()
 
 
+def mask(tok):
+    if len(tok) < 12:
+        return tok[:2] + "***"
+    return tok[:6] + "..." + tok[-4:]
+
+
 # ----------------------------------------------------------------------------
 # REST
 # ----------------------------------------------------------------------------
@@ -250,8 +256,19 @@ class DiscordAPI:
 # login
 # ----------------------------------------------------------------------------
 
-async def login(prefill=None):
-    """Locked token loop. Returns (api, me) or (None, None)."""
+async def try_token(token):
+    """Returns (api, me) or (None, None). Tries bot auth, then raw auth."""
+    for prefix in ("Bot ", ""):
+        api = DiscordAPI(token, prefix=prefix)
+        await api.open()
+        me = await api.me()
+        if me is not None:
+            return api, me
+        await api.close()
+    return None, None
+
+
+async def login(prefill=None, source=None):
     header()
     box(
         "BOT TOKEN REQUIRED",
@@ -260,10 +277,15 @@ async def login(prefill=None):
         "",
         "q = quit",
     )
-    attempt = 0
+
     while True:
-        token = sanitize_token(prefill or ask("bot token"))
-        prefill = None
+        if prefill:
+            p("  using token from " + c(source or "argument", M) + c("  (" + mask(prefill) + ")", M))
+            token = sanitize_token(prefill)
+            prefill = None
+        else:
+            token = sanitize_token(ask("bot token"))
+
         if token.lower() in ("q", "quit", "exit"):
             return None, None
         if not token:
@@ -271,29 +293,23 @@ async def login(prefill=None):
             continue
 
         p("  " + c("validating...", M))
-        api = DiscordAPI(token)
-        await api.open()
-        me = await api.me()
+        api, me = await try_token(token)
 
-        if me is None:
-            # user token (no "Bot " prefix) fallback
-            await api.close()
-            api = DiscordAPI(token, prefix="")
-            await api.open()
-            me = await api.me()
-            if me is None:
-                await api.close()
-                attempt += 1
-                err("token rejected (401).")
-                p(c("      - did you reset the token? then the old one is dead", M))
-                p(c("      - copy the WHOLE string, no spaces, no 'Bot ' prefix", M))
-                p(c("      - make sure it is a BOT token, not a client secret", M))
-                p()
-                continue
+        if api:
+            kind = "bot" if api.prefix == "Bot " else "user"
+            ok("logged in as {} ({}) [{} token]".format(me.get("username"), me.get("id"), kind))
+            return api, me
 
-        kind = "bot" if api.prefix == "Bot " else "user"
-        ok("logged in as {} ({}) [{} token]".format(me.get("username"), me.get("id"), kind))
-        return api, me
+        if source:
+            err("the token in {} is rejected".format(source))
+            source = None
+        else:
+            err("token rejected (401).")
+        p(c("      - was it reset? then the old one is dead", M))
+        p(c("      - copy the WHOLE string, no spaces, no 'Bot ' prefix", M))
+        p(c("      - a bot token, not a client secret", M))
+        p(c("      - or delete token.txt and paste it fresh", M))
+        p()
 
 
 # ----------------------------------------------------------------------------
@@ -724,16 +740,22 @@ def select_screen(guilds, counts):
 async def app(args):
     header()
 
-    prefill = args.token or os.environ.get("WUKE_TOKEN")
-    if not prefill and os.path.isfile("token.txt"):
+    prefill, source = None, None
+    if args.token:
+        prefill, source = args.token, "--token"
+    elif os.environ.get("WUKE_TOKEN"):
+        prefill, source = os.environ["WUKE_TOKEN"], "WUKE_TOKEN"
+    elif os.path.isfile("token.txt"):
         with open("token.txt") as f:
-            prefill = f.read().strip() or None
+            t = f.read().strip()
+        if t:
+            prefill, source = t, "token.txt"
 
-    api, me = await login(prefill)
+    api, me = await login(prefill, source)
     if not api:
         return
 
-    if not prefill:
+    if source != "token.txt":
         p()
         if ask("save token to token.txt? (y/N)", "n").lower() == "y":
             with open("token.txt", "w") as f:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-WUKE v2.1.0 - Discord Server Nuker (CLI)
+WUKE v2.2.0 - Discord Server Nuker (CLI)
 made by WHITIGER
 
 AS IS, no warranty. The author is NOT responsible for any nuked server.
@@ -18,13 +18,7 @@ import string
 import sys
 import time
 
-try:
-    import aiohttp
-except ImportError:
-    print("missing dependency. run: pip install aiohttp")
-    sys.exit(1)
-
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 AUTHOR = "WHITIGER"
 API = "https://discord.com/api/v10"
 UA = "WUKE/" + VERSION
@@ -66,13 +60,19 @@ ART_MAIN = r"""
 ╚═╝     ╚═╝ ╚══════╝ ╚═╝  ╚═══╝  ╚═════╝
 """
 
+_RAM = None
+
 
 # ----------------------------------------------------------------------------
 # helpers
 # ----------------------------------------------------------------------------
 
 def clear():
-    os.system("cls" if os.name == "nt" else "clear")
+    if os.name == "nt":
+        os.system("cls")
+    else:
+        sys.stdout.write("\033[H\033[2J\033[3J")
+        sys.stdout.flush()
 
 
 def c(t, col):
@@ -88,17 +88,22 @@ def hr(n=66):
 
 
 def ram_gb():
+    global _RAM
+    if _RAM is not None:
+        return _RAM
     try:
         if os.path.exists("/proc/meminfo"):
             with open("/proc/meminfo") as f:
                 for line in f:
                     if line.startswith("MemTotal:"):
-                        return round(int(line.split()[1]) / 1024 / 1024, 1)
+                        _RAM = round(int(line.split()[1]) / 1024 / 1024, 1)
+                        return _RAM
         import subprocess
         out = subprocess.check_output(["sysctl", "-n", "hw.memsize"]).decode()
-        return round(int(out.strip()) / 1024 / 1024 / 1024, 1)
+        _RAM = round(int(out.strip()) / 1024 / 1024 / 1024, 1)
     except Exception:
-        return "?"
+        _RAM = "?"
+    return _RAM
 
 
 def header():
@@ -208,8 +213,15 @@ class DiscordAPI:
         self.token = token
         self.prefix = prefix
         self.session = None
+        self.aiohttp = None
 
     async def open(self):
+        try:
+            import aiohttp
+        except ImportError:
+            err("missing dependency. run: pip install aiohttp")
+            sys.exit(1)
+        self.aiohttp = aiohttp
         self.session = aiohttp.ClientSession(
             headers={
                 "Authorization": self.prefix + self.token,
@@ -250,7 +262,7 @@ class DiscordAPI:
                     except Exception:
                         data = txt
                     return r.status, data
-            except (aiohttp.ClientError, asyncio.TimeoutError):
+            except (self.aiohttp.ClientError, asyncio.TimeoutError):
                 await asyncio.sleep(1.0 + attempt)
         return 0, None
 
@@ -1075,8 +1087,6 @@ def flow_settings():
 # ----------------------------------------------------------------------------
 
 async def app(args):
-    header()
-
     api, me = await login()
     if not api:
         return

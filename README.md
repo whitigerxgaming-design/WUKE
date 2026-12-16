@@ -55,4 +55,4 @@ git clone https://github.com/whitigerxgaming-design/WUKE.git
 cd WUKE
 chmod +x install.sh
 ./install.sh
-wukeS
+wuke

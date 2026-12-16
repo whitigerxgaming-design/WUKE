@@ -1,1 +1,0 @@
-# paste your bot token here and rename to token.txt (optional, WUKE asks otherwise)
